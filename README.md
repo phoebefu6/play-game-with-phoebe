@@ -2,11 +2,15 @@
 
 A small, growing arcade of browser games made with Codex.
 
+## Homepage
+
+Play the live arcade here: [https://phoebefu6.github.io/play-game-with-phoebe/](https://phoebefu6.github.io/play-game-with-phoebe/)
+
 ## Games
 
-| Game | Status | Controls | File |
+| Game | Status | Controls | Play |
 | --- | --- | --- | --- |
-| Table Tennis | Playable | Arrow keys move the paddle, Space serves or pauses | [games/table-tennis/index.html](games/table-tennis/index.html) |
+| Table Tennis | Playable | Arrow keys move the paddle, Space serves or pauses | [Live game](https://phoebefu6.github.io/play-game-with-phoebe/games/table-tennis/) |
 
 ## Repository Layout
 
