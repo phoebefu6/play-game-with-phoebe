@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Table Tennis</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f4f0e8;
+      --muted: #aeb7ac;
+      --line: rgba(244, 240, 232, 0.18);
+      --table: #145f52;
+      --table-deep: #0d3d38;
+      --accent: #d8c6a3;
+      --danger: #d8c6a3;
+      --paddle: #d8c6a3;
+      --ball: #ffffff;
+      --panel: rgba(10, 18, 18, 0.76);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background:
+        linear-gradient(rgba(6, 14, 13, 0.6), rgba(6, 14, 13, 0.72)),
+        url("../../assets/ai-background.png") center / cover no-repeat fixed,
+        #0a1010;
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .game-shell {
+      width: min(1120px, 100%);
+      display: grid;
+      grid-template-columns: 1fr 260px;
+      grid-template-areas:
+        "table hud"
+        "score score";
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .table-wrap {
+      position: relative;
+      grid-area: table;
+      min-height: 420px;
+      aspect-ratio: 16 / 10;
+      border: 1px solid rgba(244, 240, 232, 0.24);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.36);
+      background: #0f6b46;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: none;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      pointer-events: none;
+      transition: opacity 160ms ease;
+    }
+
+    .message {
+      width: min(420px, 92%);
+      border: 1px solid rgba(244, 240, 232, 0.2);
+      border-radius: 8px;
+      background: rgba(5, 12, 12, 0.74);
+      padding: 22px;
+      text-align: center;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(14px);
+    }
+
+    .message h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 46px);
+      line-height: 0.95;
+      letter-spacing: 0;
+    }
+
+    .message p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 15px;
+    }
+
+    .hud {
+      grid-area: hud;
+      border: 1px solid rgba(244, 240, 232, 0.18);
+      border-radius: 8px;
+      background: var(--panel);
+      padding: 18px;
+      min-height: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      backdrop-filter: blur(18px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 750;
+      letter-spacing: 0;
+    }
+
+    .status-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 18px rgba(242, 193, 78, 0.72);
+    }
+
+    .scoreboard {
+      grid-area: score;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      border: 1px solid rgba(244, 240, 232, 0.18);
+      border-radius: 8px;
+      background: var(--panel);
+      padding: 12px;
+      backdrop-filter: blur(18px);
+    }
+
+    .score {
+      min-width: 0;
+      padding: 12px 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.045);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .score span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+
+    .score strong {
+      display: block;
+      font-size: 42px;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .control-group {
+      display: grid;
+      gap: 10px;
+    }
+
+    .control-group label {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .difficulty-row {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .number-input {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid rgba(244, 240, 232, 0.2);
+      border-radius: 8px;
+      background: rgba(244, 240, 232, 0.08);
+      color: var(--ink);
+      padding: 0 12px;
+      font: inherit;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .number-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(242, 193, 78, 0.18);
+    }
+
+    button {
+      appearance: none;
+      min-height: 42px;
+      border: 1px solid rgba(244, 240, 232, 0.2);
+      border-radius: 8px;
+      background: rgba(244, 240, 232, 0.08);
+      color: var(--ink);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 120ms ease, background 120ms ease, border-color 120ms ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      background: rgba(244, 240, 232, 0.14);
+      border-color: rgba(244, 240, 232, 0.38);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    button[data-active="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #18130a;
+    }
+
+    .meter {
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(244, 240, 232, 0.1);
+      border: 1px solid var(--line);
+    }
+
+    .meter-fill {
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #7bd6c7);
+      border-radius: inherit;
+      transition: width 140ms ease;
+    }
+
+    .hint {
+      margin-top: auto;
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 14px;
+    }
+
+    kbd {
+      display: inline-grid;
+      place-items: center;
+      min-width: 24px;
+      height: 24px;
+      margin: 0 2px;
+      border: 1px solid rgba(244, 240, 232, 0.24);
+      border-bottom-color: rgba(244, 240, 232, 0.42);
+      border-radius: 5px;
+      background: rgba(244, 240, 232, 0.09);
+      color: var(--ink);
+      font: 700 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    @media (max-width: 860px) {
+      body {
+        padding: 12px;
+        overflow: auto;
+      }
+
+      .game-shell {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+          "table"
+          "hud"
+          "score";
+      }
+
+      .table-wrap,
+      .hud {
+        min-height: auto;
+      }
+
+      .hud {
+        padding: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-shell" aria-label="Table tennis game">
+    <section class="table-wrap">
+      <canvas id="gameCanvas" width="960" height="600" aria-label="Table tennis playfield"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="message">
+          <h1 id="messageTitle">Table Tennis</h1>
+          <p id="messageCopy">Press Space to serve. Move your paddle with the arrow keys.</p>
+        </div>
+      </div>
+    </section>
+
+    <aside class="hud" aria-label="Game controls and score">
+      <div class="brand">
+        <h2>Rally Table</h2>
+        <span class="status-dot" aria-hidden="true"></span>
+      </div>
+
+      <div class="control-group">
+        <label>Difficulty</label>
+        <div class="button-row difficulty-row">
+          <button type="button" class="difficulty" data-level="easy" data-active="true">Easy</button>
+          <button type="button" class="difficulty" data-level="medium">Medium</button>
+          <button type="button" class="difficulty" data-level="hard">Hard</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label for="pointsToWin">Points To Win</label>
+        <input class="number-input" id="pointsToWin" type="number" min="1" max="99" step="1" value="11">
+      </div>
+
+      <div class="control-group">
+        <label>Rally Speed</label>
+        <div class="meter" aria-hidden="true">
+          <div class="meter-fill" id="speedMeter"></div>
+        </div>
+      </div>
+
+      <div class="button-row">
+        <button type="button" id="pauseButton">Pause</button>
+        <button type="button" id="resetButton">Reset</button>
+      </div>
+
+      <p class="hint">
+        <kbd>↑</kbd><kbd>↓</kbd> move the paddle. <kbd>Space</kbd> serves or resumes.
+        Set the match length before or during play.
+      </p>
+    </aside>
+
+    <div class="scoreboard" aria-live="polite" aria-label="Current score">
+      <div class="score">
+        <span>User</span>
+        <strong id="playerScore">0</strong>
+      </div>
+      <div class="score">
+        <span>CPU</span>
+        <strong id="computerScore">0</strong>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const overlay = document.getElementById("overlay");
+    const messageTitle = document.getElementById("messageTitle");
+    const messageCopy = document.getElementById("messageCopy");
+    const playerScoreEl = document.getElementById("playerScore");
+    const computerScoreEl = document.getElementById("computerScore");
+    const pauseButton = document.getElementById("pauseButton");
+    const resetButton = document.getElementById("resetButton");
+    const speedMeter = document.getElementById("speedMeter");
+    const difficultyButtons = document.querySelectorAll(".difficulty");
+    const pointsToWinInput = document.getElementById("pointsToWin");
+
+    const W = canvas.width;
+    const H = canvas.height;
+    const keys = new Set();
+
+    const game = {
+      playerScore: 0,
+      computerScore: 0,
+      paused: true,
+      waitingToServe: true,
+      finished: false,
+      difficulty: "easy",
+      pointsToWin: 11,
+      lastTime: 0,
+      shake: 0
+    };
+
+    const paddle = {
+      width: 18,
+      height: 108,
+      margin: 34,
+      speed: 570
+    };
+
+    const player = {
+      x: paddle.margin,
+      y: H / 2 - paddle.height / 2,
+      vy: 0
+    };
+
+    const computer = {
+      x: W - paddle.margin - paddle.width,
+      y: H / 2 - paddle.height / 2,
+      vy: 0
+    };
+
+    const ball = {
+      x: W / 2,
+      y: H / 2,
+      radius: 11,
+      vx: 0,
+      vy: 0,
+      speed: 420,
+      maxSpeed: 780
+    };
+
+    function difficultySettings() {
+      if (game.difficulty === "hard") {
+        return { reaction: 0.2, maxSpeed: 590, aimError: 10 };
+      }
+      if (game.difficulty === "medium") {
+        return { reaction: 0.15, maxSpeed: 485, aimError: 26 };
+      }
+      return { reaction: 0.1, maxSpeed: 370, aimError: 56 };
+    }
+
+    function readPointsToWin() {
+      const parsed = Number.parseInt(pointsToWinInput.value, 10);
+      const points = Number.isFinite(parsed) ? parsed : 11;
+      game.pointsToWin = clamp(points, 1, 99);
+      pointsToWinInput.value = game.pointsToWin;
+      return game.pointsToWin;
+    }
+
+    function resetBall(direction = Math.random() > 0.5 ? 1 : -1) {
+      ball.x = W / 2;
+      ball.y = H / 2;
+      ball.speed = 420;
+      const angle = (Math.random() * 0.75 - 0.375);
+      ball.vx = Math.cos(angle) * ball.speed * direction;
+      ball.vy = Math.sin(angle) * ball.speed;
+      game.shake = 0;
+    }
+
+    function serve(direction) {
+      if (game.finished) {
+        resetGame();
+        return;
+      }
+      resetBall(direction);
+      game.waitingToServe = false;
+      game.paused = false;
+      updateOverlay();
+    }
+
+    function resetGame() {
+      readPointsToWin();
+      game.playerScore = 0;
+      game.computerScore = 0;
+      game.finished = false;
+      game.paused = true;
+      game.waitingToServe = true;
+      player.y = H / 2 - paddle.height / 2;
+      computer.y = H / 2 - paddle.height / 2;
+      resetBall(1);
+      ball.vx = 0;
+      ball.vy = 0;
+      updateScore();
+      updateOverlay("Table Tennis", `First to ${game.pointsToWin} wins. Press Space to serve.`);
+    }
+
+    function updateScore() {
+      playerScoreEl.textContent = game.playerScore;
+      computerScoreEl.textContent = game.computerScore;
+    }
+
+    function scorePoint(scoredByPlayer) {
+      if (scoredByPlayer) {
+        game.playerScore += 1;
+      } else {
+        game.computerScore += 1;
+      }
+
+      updateScore();
+      game.paused = true;
+      game.waitingToServe = true;
+
+      if (game.playerScore >= game.pointsToWin || game.computerScore >= game.pointsToWin) {
+        game.finished = true;
+        const won = game.playerScore > game.computerScore;
+        updateOverlay(won ? "You Win" : "CPU Wins", "Press Space to reset the match.");
+        return;
+      }
+
+      const title = scoredByPlayer ? "Point User" : "Point CPU";
+      const copy = scoredByPlayer ? "Nice placement. Press Space for the next serve." : "Press Space to answer back.";
+      updateOverlay(title, copy);
+      ball.x = W / 2;
+      ball.y = H / 2;
+      ball.vx = 0;
+      ball.vy = 0;
+    }
+
+    function updateOverlay(title, copy) {
+      if (title) messageTitle.textContent = title;
+      if (copy) messageCopy.textContent = copy;
+      overlay.style.opacity = game.paused || game.waitingToServe || game.finished ? "1" : "0";
+      pauseButton.textContent = game.paused && !game.waitingToServe ? "Resume" : "Pause";
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function movePlayer(dt) {
+      let direction = 0;
+      if (keys.has("ArrowUp")) direction -= 1;
+      if (keys.has("ArrowDown")) direction += 1;
+      player.vy = direction * paddle.speed;
+      player.y = clamp(player.y + player.vy * dt, 18, H - paddle.height - 18);
+    }
+
+    function moveComputer(dt) {
+      const settings = difficultySettings();
+      const predictedY = ball.y + (ball.vy * settings.reaction);
+      const error = Math.sin(performance.now() / 450) * settings.aimError;
+      const target = predictedY - paddle.height / 2 + error;
+      const delta = clamp(target - computer.y, -settings.maxSpeed * dt, settings.maxSpeed * dt);
+      computer.y = clamp(computer.y + delta, 18, H - paddle.height - 18);
+      computer.vy = delta / Math.max(dt, 0.001);
+    }
+
+    function collideWithPaddle(target, isPlayer) {
+      const hitX = isPlayer
+        ? ball.x - ball.radius <= target.x + paddle.width && ball.x > target.x
+        : ball.x + ball.radius >= target.x && ball.x < target.x + paddle.width;
+
+      const hitY = ball.y + ball.radius >= target.y && ball.y - ball.radius <= target.y + paddle.height;
+
+      if (!hitX || !hitY) return;
+
+      const relative = (ball.y - (target.y + paddle.height / 2)) / (paddle.height / 2);
+      const angle = relative * 0.9;
+      ball.speed = Math.min(ball.speed + 28, ball.maxSpeed);
+      const direction = isPlayer ? 1 : -1;
+      ball.vx = Math.cos(angle) * ball.speed * direction;
+      ball.vy = Math.sin(angle) * ball.speed + target.vy * 0.08;
+      ball.x = isPlayer ? target.x + paddle.width + ball.radius : target.x - ball.radius;
+      game.shake = 7;
+    }
+
+    function updateBall(dt) {
+      ball.x += ball.vx * dt;
+      ball.y += ball.vy * dt;
+
+      if (ball.y - ball.radius <= 14) {
+        ball.y = 14 + ball.radius;
+        ball.vy *= -1;
+        game.shake = 4;
+      }
+
+      if (ball.y + ball.radius >= H - 14) {
+        ball.y = H - 14 - ball.radius;
+        ball.vy *= -1;
+        game.shake = 4;
+      }
+
+      collideWithPaddle(player, true);
+      collideWithPaddle(computer, false);
+
+      if (ball.x < -ball.radius * 2) scorePoint(false);
+      if (ball.x > W + ball.radius * 2) scorePoint(true);
+    }
+
+    function drawTable() {
+      const shakeX = game.shake ? (Math.random() - 0.5) * game.shake : 0;
+      const shakeY = game.shake ? (Math.random() - 0.5) * game.shake : 0;
+      ctx.save();
+      ctx.translate(shakeX, shakeY);
+      const gradient = ctx.createLinearGradient(0, 0, W, H);
+      gradient.addColorStop(0, "#16834f");
+      gradient.addColorStop(1, "#0f5f3b");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.035)";
+      for (let x = -W; x < W * 2; x += 44) {
+        ctx.fillRect(x, 0, 2, H);
+      }
+
+      ctx.strokeStyle = "rgba(244, 240, 232, 0.72)";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(14, 14, W - 28, H - 28);
+
+      ctx.setLineDash([18, 18]);
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(W / 2, 18);
+      ctx.lineTo(W / 2, H - 18);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = "rgba(244, 240, 232, 0.28)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(14, H / 2);
+      ctx.lineTo(W - 14, H / 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function roundedRect(x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + width, y, x + width, y + height, radius);
+      ctx.arcTo(x + width, y + height, x, y + height, radius);
+      ctx.arcTo(x, y + height, x, y, radius);
+      ctx.arcTo(x, y, x + width, y, radius);
+      ctx.closePath();
+    }
+
+    function drawPaddle(target, color) {
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.32)";
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetY = 8;
+      ctx.fillStyle = color;
+      roundedRect(target.x, target.y, paddle.width, paddle.height, 8);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.32)";
+      roundedRect(target.x + 4, target.y + 8, 4, paddle.height - 16, 4);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBall() {
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.3)";
+      ctx.shadowBlur = 16;
+      ctx.shadowOffsetY = 8;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.76)";
+      ctx.beginPath();
+      ctx.arc(ball.x - 3, ball.y - 4, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function draw() {
+      drawTable();
+      drawPaddle(player, "#d8c6a3");
+      drawPaddle(computer, "#d8c6a3");
+      drawBall();
+
+      speedMeter.style.width = `${clamp((ball.speed - 360) / (ball.maxSpeed - 360) * 100, 8, 100)}%`;
+      if (game.shake > 0) game.shake *= 0.86;
+      if (game.shake < 0.5) game.shake = 0;
+    }
+
+    function loop(timestamp) {
+      const dt = Math.min((timestamp - game.lastTime) / 1000 || 0, 0.026);
+      game.lastTime = timestamp;
+
+      if (!game.paused && !game.waitingToServe && !game.finished) {
+        movePlayer(dt);
+        moveComputer(dt);
+        updateBall(dt);
+      } else {
+        movePlayer(dt);
+      }
+
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("keydown", (event) => {
+      if (event.target === pointsToWinInput) {
+        if (event.code === "Enter") pointsToWinInput.blur();
+        return;
+      }
+
+      if (["ArrowUp", "ArrowDown", "Space"].includes(event.code)) {
+        event.preventDefault();
+      }
+
+      if (event.code === "ArrowUp" || event.code === "ArrowDown") {
+        keys.add(event.code);
+      }
+
+      if (event.code === "Space") {
+        if (game.finished) {
+          resetGame();
+        } else if (game.waitingToServe) {
+          serve(game.playerScore >= game.computerScore ? 1 : -1);
+        } else {
+          game.paused = !game.paused;
+          updateOverlay(game.paused ? "Paused" : undefined, game.paused ? "Press Space to resume." : undefined);
+        }
+      }
+    });
+
+    window.addEventListener("keyup", (event) => {
+      keys.delete(event.code);
+    });
+
+    pauseButton.addEventListener("click", () => {
+      if (game.waitingToServe) {
+        serve(1);
+        return;
+      }
+      game.paused = !game.paused;
+      updateOverlay(game.paused ? "Paused" : undefined, game.paused ? "Press Space to resume." : undefined);
+    });
+
+    resetButton.addEventListener("click", resetGame);
+
+    difficultyButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        game.difficulty = button.dataset.level;
+        difficultyButtons.forEach((item) => item.dataset.active = String(item === button));
+      });
+    });
+
+    pointsToWinInput.addEventListener("change", () => {
+      const previousTarget = game.pointsToWin;
+      readPointsToWin();
+      pointsToWinInput.blur();
+      if (game.pointsToWin !== previousTarget && !game.finished) {
+        updateOverlay(
+          game.waitingToServe || game.paused ? "Match Length Updated" : undefined,
+          game.waitingToServe || game.paused ? `First to ${game.pointsToWin} wins. Press Space to play.` : undefined
+        );
+      }
+
+      if (!game.finished && (game.playerScore >= game.pointsToWin || game.computerScore >= game.pointsToWin)) {
+        game.finished = true;
+        game.paused = true;
+        game.waitingToServe = true;
+        const won = game.playerScore > game.computerScore;
+        updateOverlay(won ? "You Win" : "CPU Wins", "Press Space to reset the match.");
+      }
+    });
+
+    resetGame();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
