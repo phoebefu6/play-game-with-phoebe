@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Billionaire Blowout · Play Game With Phoebe</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💸</text></svg>">
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #ffffff;
+    --muted: #cdc4f5;
+    --line: rgba(255, 209, 102, 0.45);
+    --panel: linear-gradient(160deg, rgba(88, 56, 172, 0.94), rgba(46, 25, 108, 0.94));
+    --accent: #ffd166;
+    --green: #2fd573;
+    --pink: #ff7eb6;
+    --gold: #ffd166;
+    --sky: #64e0ff;
+    --lime: #a6ff3d;
+    --violet: #c77dff;
+    --coral: #ff8f6b;
+    --gold-grad: linear-gradient(180deg, #ffe9a3, #ffc94d 55%, #e89a1f);
+    --blue-grad: linear-gradient(180deg, #7fa8ff, #4c6ef5 60%, #3b55d9);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(900px 500px at 15% -10%, rgba(122, 63, 255, 0.55), transparent 60%),
+      radial-gradient(800px 500px at 90% 0%, rgba(255, 79, 160, 0.42), transparent 55%),
+      radial-gradient(700px 600px at 50% 110%, rgba(46, 175, 255, 0.38), transparent 60%),
+      linear-gradient(180deg, #341a7d 0%, #21105a 55%, #170b42 100%);
+    color: var(--ink);
+    overflow: hidden;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px; border-bottom: 1px solid var(--line);
+    background: var(--panel); position: relative; z-index: 5;
+  }
+  header a { color: var(--muted); text-decoration: none; font-size: 14px; white-space: nowrap; }
+  header a:hover { color: var(--ink); }
+  header h1 { font-size: 17px; letter-spacing: 0.3px; flex: 1; text-align: center; color: var(--gold); text-shadow: 0 0 14px rgba(255, 201, 77, 0.55); }
+  header .asof { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+
+  .screen { display: none; height: calc(100dvh - 45px); overflow-y: auto; }
+  .screen.active { display: block; }
+
+  /* ---------- Menu ---------- */
+  #menu { padding: 14px; }
+  .tagline { text-align: center; color: var(--muted); font-size: 14px; margin: 4px 0 4px; }
+  .tagline b { color: var(--gold); }
+  .trophy-count { text-align: center; font-size: 12.5px; color: var(--muted); margin-bottom: 12px; }
+  .roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; max-width: 900px; margin: 0 auto; padding-bottom: 20px; }
+  .b-card {
+    background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px;
+    padding: 12px 10px; text-align: center; transition: transform .12s, box-shadow .12s, border-color .12s;
+    display: flex; flex-direction: column; gap: 4px; align-items: center; position: relative;
+    box-shadow: 0 6px 16px rgba(16, 6, 54, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+  .b-card:hover { transform: translateY(-3px); border-color: var(--gold); box-shadow: 0 10px 26px rgba(255, 165, 60, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18); }
+  .b-card .avatar {
+    width: 58px; height: 58px; border-radius: 50%;
+    font-size: 30px; border: 2.5px solid var(--gold); overflow: hidden;
+    box-shadow: 0 0 14px rgba(255, 201, 77, 0.45);
+  }
+  .avatar { position: relative; }
+  .avatar img, .avatar svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .avatar img { z-index: 2; transform: scale(1.18); }
+  .b-card .rank {
+    position: absolute; top: 6px; left: 8px; font-size: 10px; font-weight: 800; color: #3a2405;
+    background: var(--gold-grad); border-radius: 8px; padding: 1.5px 7px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.35);
+  }
+  .b-card .trophy { position: absolute; top: 4px; right: 8px; font-size: 14px; filter: drop-shadow(0 0 4px var(--gold)); }
+  .b-card h3 { font-size: 13.5px; }
+  .b-card .worth { font-size: 13px; color: var(--gold); font-weight: 800; text-shadow: 0 0 10px rgba(255, 201, 77, 0.6); }
+  .b-card .src { font-size: 10.5px; color: var(--muted); }
+  .b-card .best { font-size: 10.5px; color: var(--sky); min-height: 13px; }
+
+  /* ---------- Play ---------- */
+  #play { display: none; flex-direction: column; overflow: hidden; }
+  #play.active { display: flex; }
+  .hud {
+    padding: 8px 12px 6px; background: var(--panel); border-bottom: 1px solid var(--line);
+    display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; z-index: 4;
+  }
+  .hud .who { display: flex; align-items: center; gap: 8px; }
+  .hud .who .avatar { width: 40px; height: 40px; border-radius: 50%; font-size: 22px; border: 2px solid var(--gold); overflow: hidden; box-shadow: 0 0 10px rgba(255, 201, 77, 0.45); }
+  .hud .who .name { font-size: 11.5px; color: var(--muted); max-width: 84px; line-height: 1.2; }
+  .wallet { text-align: center; }
+  .wallet .amount { font-size: clamp(19px, 5.4vw, 30px); font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; transition: color .15s; text-shadow: 0 0 18px rgba(255, 201, 77, 0.55); }
+  .wallet .amount.flash { color: var(--pink); }
+  .wallet .bar { height: 7px; border-radius: 4px; background: rgba(255,255,255,.2); margin-top: 4px; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,.4); }
+  .wallet .bar i { display: block; height: 100%; width: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--lime), var(--gold), var(--coral)); transition: width .25s; }
+  .hud .clock { font-size: 17px; font-weight: 800; color: var(--sky); font-variant-numeric: tabular-nums; text-shadow: 0 0 12px rgba(100, 224, 255, 0.6); }
+  .hud .quit { background: none; border: none; color: var(--muted); font-size: 11px; display: block; margin: 2px auto 0; }
+
+  #shopWrap {
+    flex: 1; display: flex; flex-direction: column; min-height: 0; position: relative;
+    max-width: 660px; width: 100%; margin: 0 auto; padding: 10px 12px 0;
+  }
+  #search {
+    width: 100%; padding: 11px 14px; border-radius: 12px; border: 1.5px solid var(--line);
+    background: rgba(255,255,255,.13); color: var(--ink); font: inherit; font-size: 14.5px; min-height: 46px;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,.25);
+  }
+  #search::placeholder { color: var(--muted); }
+  #search:focus { outline: none; border-color: var(--accent); }
+  #shop { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px 2px 12px; }
+  .item {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; padding: 8px 10px;
+    box-shadow: 0 4px 12px rgba(16, 6, 54, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+  .item .tile {
+    width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center;
+    font-size: 24px; flex: none; box-shadow: inset 0 -3px 6px rgba(0,0,0,.15), inset 0 3px 6px rgba(255,255,255,.3);
+    position: relative; overflow: hidden;
+  }
+  .item .tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.18); z-index: 2; }
+  .item .info { flex: 1; min-width: 0; }
+  .item h4 { font-size: 14px; font-weight: 700; }
+  .item .up { font-size: 12.5px; color: var(--gold); font-weight: 700; }
+  .item .owned { font-size: 10.5px; color: var(--sky); min-height: 13px; }
+  .buybtns { display: flex; gap: 6px; flex: none; }
+  .buybtns button {
+    min-width: 48px; min-height: 42px; padding: 0 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,.4);
+    background: var(--blue-grad); color: #fff; font-weight: 800; font-size: 12.5px; transition: transform .08s;
+    box-shadow: 0 3px 8px rgba(16, 6, 54, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    text-shadow: 0 1px 2px rgba(0,0,0,.3);
+  }
+  .buybtns button:active { transform: scale(.92); }
+  .buybtns button:disabled { opacity: .35; }
+  .buybtns .bmax { background: var(--gold-grad); color: #3a2405; border-color: #ffe9a3; text-shadow: none; }
+  .item.dim { opacity: .5; }
+  .item.tip {
+    background: linear-gradient(135deg, rgba(255,209,102,.28), rgba(255,143,107,.28));
+    border-color: var(--gold); animation: pulse .8s ease-in-out infinite alternate;
+  }
+  @keyframes pulse { from { scale: 1; } to { scale: 1.02; } }
+  .noresults { text-align: center; color: var(--muted); font-size: 13.5px; padding: 18px 0; }
+  .float-text {
+    position: fixed; font-weight: 800; color: var(--lime); pointer-events: none;
+    animation: rise 0.9s ease-out forwards; z-index: 60; font-size: 15px; text-shadow: 0 1px 6px rgba(0,0,0,.6);
+  }
+  @keyframes rise { to { translate: 0 -60px; opacity: 0; } }
+  #receipt {
+    font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; min-height: 15px;
+    padding: 4px 2px 6px; flex: none;
+  }
+  #receipt b { color: var(--ink); }
+
+  /* ---------- Results ---------- */
+  #results { display: grid; place-items: center; padding: 18px; }
+  .res-card {
+    background: var(--panel); border: 2px solid var(--gold); border-radius: 18px;
+    padding: 26px 22px; max-width: 430px; width: 100%; text-align: center; position: relative; overflow: hidden;
+    box-shadow: 0 0 34px rgba(255, 180, 60, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+  .res-card .avatar { width: 72px; height: 72px; border-radius: 50%; font-size: 40px; border: 3px solid var(--gold); margin: 0 auto 8px; overflow: hidden; }
+  .res-card h2 { font-size: 21px; margin-bottom: 2px; }
+  .res-card .big-time { font-size: 42px; font-weight: 800; color: var(--sky); font-variant-numeric: tabular-nums; }
+  .res-card .newbest { color: var(--gold); font-weight: 800; font-size: 15px; min-height: 20px; margin-bottom: 6px; }
+  .res-card .stats { text-align: left; font-size: 13.5px; color: var(--muted); border-top: 1px solid var(--line); margin-top: 10px; padding-top: 12px; display: grid; gap: 6px; }
+  .res-card .stats b { color: var(--ink); }
+  .res-actions { display: flex; gap: 8px; margin-top: 16px; }
+  .res-actions button {
+    flex: 1; padding: 12px 0; border-radius: 10px; border: 1px solid rgba(255,255,255,.4);
+    background: var(--blue-grad); color: #fff; font-weight: 800; min-height: 48px; font-size: 14.5px;
+    box-shadow: 0 3px 8px rgba(16, 6, 54, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  }
+  .res-actions button.primary { background: var(--gold-grad); color: #3a2405; border-color: #ffe9a3; }
+
+  .confetti { position: fixed; top: -12px; border-radius: 2px; pointer-events: none; z-index: 50; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(105vh) rotate(720deg); } }
+
+  #countdown {
+    position: absolute; inset: 0; display: none; place-items: center; z-index: 9;
+    background: rgba(23, 11, 66, 0.6); font-size: 90px; font-weight: 800; color: var(--gold);
+    text-shadow: 0 0 34px rgba(255, 201, 77, 0.8);
+  }
+
+  @media (max-width: 420px) {
+    .roster { grid-template-columns: repeat(2, 1fr); }
+    .hud .who .name { display: none; }
+    header .asof { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a href="../../index.html">← Arcade</a>
+  <h1>💸 Billionaire Blowout</h1>
+  <span class="asof">fortunes &amp; prices: July 2026 snapshot</span>
+</header>
+
+<section id="menu" class="screen active">
+  <p class="tagline">Pick a tycoon. Spend <b>every last dollar</b>. Beat the clock. 🛍️</p>
+  <p class="trophy-count" id="trophyCount"></p>
+  <div class="roster" id="roster"></div>
+</section>
+
+<section id="play" class="screen">
+  <div class="hud">
+    <div class="who">
+      <div class="avatar" id="playAvatar"></div>
+      <div class="name" id="playName"></div>
+    </div>
+    <div class="wallet">
+      <div class="amount" id="walletAmt">$0</div>
+      <div class="bar"><i id="walletBar"></i></div>
+    </div>
+    <div style="text-align:center">
+      <div class="clock" id="clock">0:00.0</div>
+      <button class="quit" id="quitBtn">give up</button>
+    </div>
+  </div>
+  <div id="shopWrap">
+    <input id="search" type="text" autocomplete="off" enterkeyhint="go"
+           placeholder="Search anything… “yacht”, “big mac”, “island”">
+    <div id="shop"></div>
+    <div id="receipt">🧾 Your receipt will scroll here…</div>
+    <div id="countdown"></div>
+  </div>
+</section>
+
+<section id="results" class="screen">
+  <div class="res-card">
+    <div class="avatar" id="resAvatar"></div>
+    <h2 id="resTitle"></h2>
+    <div class="big-time" id="resTime"></div>
+    <div class="newbest" id="resBest"></div>
+    <div class="stats" id="resStats"></div>
+    <div class="res-actions">
+      <button id="againBtn" class="primary">Spend it again!</button>
+      <button id="rosterBtn">Pick another tycoon</button>
+    </div>
+  </div>
+</section>
+
+<script>
+"use strict";
+/* ================= DATA (snapshot July 2026 — see DATA.md for sources) ================= */
+const BILLIONAIRES = [
+  { id:"musk",      name:"Elon Musk",         worth:1053e9,  src:"SpaceX · Tesla",        emoji:"🚀" },
+  { id:"page",      name:"Larry Page",        worth:291e9,   src:"Google",                emoji:"🔍" },
+  { id:"brin",      name:"Sergey Brin",       worth:269e9,   src:"Google",                emoji:"🛩️" },
+  { id:"bezos",     name:"Jeff Bezos",        worth:249e9,   src:"Amazon",                emoji:"📦" },
+  { id:"dell",      name:"Michael Dell",      worth:235e9,   src:"Dell Technologies",     emoji:"💻" },
+  { id:"zuckerberg",name:"Mark Zuckerberg",   worth:194e9,   src:"Meta",                  emoji:"🥽" },
+  { id:"ellison",   name:"Larry Ellison",     worth:192e9,   src:"Oracle",                emoji:"⛵" },
+  { id:"huang",     name:"Jensen Huang",      worth:173e9,   src:"Nvidia",                emoji:"🧥" },
+  { id:"arnault",   name:"Bernard Arnault",   worth:147.9e9, src:"LVMH",                  emoji:"👜" },
+  { id:"buffett",   name:"Warren Buffett",    worth:147.8e9, src:"Berkshire Hathaway",    emoji:"🥤" },
+  { id:"ortega",    name:"Amancio Ortega",    worth:143e9,   src:"Zara (Inditex)",        emoji:"🧵" },
+  { id:"rwalton",   name:"Rob Walton",        worth:132e9,   src:"Walmart",               emoji:"🛒" },
+  { id:"jwalton",   name:"Jim Walton",        worth:129e9,   src:"Walmart",               emoji:"🐷" },
+  { id:"ballmer",   name:"Steve Ballmer",     worth:125e9,   src:"Microsoft",             emoji:"🏀" },
+  { id:"slim",      name:"Carlos Slim Helú",  worth:122e9,   src:"Telecom",               emoji:"☎️" },
+  { id:"awalton",   name:"Alice Walton",      worth:121e9,   src:"Walmart",               emoji:"🖼️" },
+  { id:"bloomberg", name:"Michael Bloomberg", worth:109e9,   src:"Bloomberg LP",          emoji:"📊" },
+  { id:"cz",        name:"Changpeng Zhao",    worth:107e9,   src:"Binance",               emoji:"🪙" },
+  { id:"gates",     name:"Bill Gates",        worth:106e9,   src:"Microsoft",             emoji:"📚" },
+  { id:"peterffy",  name:"Thomas Peterffy",   worth:104e9,   src:"Interactive Brokers",   emoji:"📈" },
+];
+
+/* tier: 1 pocket / 2 treat / 3 serious / 4 big / 5 mega.  cap = max qty per run. */
+const GOODS = [
+  // Tier 1 — pocket change
+  { id:"bigmac", n:"Big Mac", p:5.91, e:"🍔", t:1, cap:9999, k:"burger mcdonalds food" },
+  { id:"latte", n:"Oat-milk latte", p:6.25, e:"☕", t:1, cap:9999, k:"coffee starbucks drink" },
+  { id:"movie", n:"Movie ticket", p:13, e:"🎬", t:1, cap:9999, k:"cinema film" },
+  { id:"pizza", n:"Pepperoni pizza", p:18, e:"🍕", t:1, cap:9999, k:"food large" },
+  { id:"bouquet", n:"Rose bouquet", p:25, e:"💐", t:1, cap:9999, k:"flowers roses" },
+  { id:"book", n:"Hardcover bestseller", p:28, e:"📖", t:1, cap:9999, k:"novel reading" },
+  { id:"vinyl", n:"Vinyl record", p:35, e:"💿", t:1, cap:9999, k:"music album" },
+  { id:"uber", n:"Airport Uber", p:48, e:"🚕", t:1, cap:9999, k:"taxi ride lyft" },
+  { id:"lego", n:"LEGO city set", p:60, e:"🧱", t:1, cap:9999, k:"toy bricks" },
+  { id:"sneakers", n:"Air Jordans", p:90, e:"👟", t:1, cap:9999, k:"nike shoes" },
+  { id:"concert", n:"Concert ticket", p:95, e:"🎫", t:1, cap:9999, k:"show music" },
+  { id:"donut", n:"Frosted donut", p:3.5, e:"🍩", t:1, cap:9999, k:"food sweet dessert" },
+  { id:"boba", n:"Bubble tea", p:7, e:"🧋", t:1, cap:9999, k:"boba drink milk tea" },
+  { id:"ramen", n:"Tonkotsu ramen bowl", p:16, e:"🍜", t:1, cap:9999, k:"food noodles japanese soup" },
+  { id:"goldfish", n:"Pet goldfish", p:5, e:"🐠", t:1, cap:9999, k:"fish animal pet aquarium" },
+  // Tier 2 — treat yourself
+  { id:"skis", n:"Ski day pass + rental", p:180, e:"⛷️", t:2, cap:999, k:"skiing snow" },
+  { id:"airpods", n:"AirPods Pro", p:249, e:"🎧", t:2, cap:999, k:"apple earbuds headphones" },
+  { id:"switch", n:"Nintendo Switch 2", p:449, e:"🎮", t:2, cap:999, k:"console gaming" },
+  { id:"ps5", n:"PlayStation 5 Pro", p:699, e:"🕹️", t:2, cap:999, k:"sony console gaming" },
+  { id:"iphone", n:"iPhone 17 Pro", p:1099, e:"📱", t:2, cap:999, k:"apple phone" },
+  { id:"tv", n:"85\" OLED TV", p:1900, e:"📺", t:2, cap:999, k:"television screen" },
+  { id:"peloton", n:"Peloton + 1yr classes", p:2000, e:"🚴", t:2, cap:999, k:"exercise bike fitness" },
+  { id:"bike", n:"Carbon road bike", p:2400, e:"🚲", t:2, cap:999, k:"bicycle cycling" },
+  { id:"macbook", n:"MacBook Pro 16\"", p:2499, e:"💻", t:2, cap:999, k:"apple laptop computer" },
+  { id:"puppy", n:"Golden retriever puppy", p:2800, e:"🐶", t:2, cap:999, k:"dog pet" },
+  { id:"maldives", n:"Maldives week for two", p:5600, e:"🏝️", t:2, cap:999, k:"vacation holiday trip travel" },
+  { id:"disney", n:"Disney World family week", p:6500, e:"🏰", t:2, cap:999, k:"vacation theme park" },
+  { id:"superbowl", n:"Super Bowl ticket", p:8000, e:"🏈", t:2, cap:999, k:"football nfl game" },
+  { id:"sushi", n:"Omakase sushi dinner", p:400, e:"🍣", t:2, cap:999, k:"food japanese fancy chef" },
+  { id:"wagyu", n:"A5 wagyu steak dinner", p:250, e:"🥩", t:2, cap:999, k:"food beef steak fancy" },
+  { id:"truffle", n:"White truffle (1kg)", p:4000, e:"🍄", t:2, cap:999, k:"food fancy mushroom alba" },
+  { id:"parrot", n:"Talking macaw parrot", p:2000, e:"🦜", t:2, cap:999, k:"bird animal pet" },
+  { id:"alpaca", n:"Fluffy alpaca", p:1500, e:"🦙", t:2, cap:999, k:"animal pet farm llama" },
+  // Tier 3 — serious money
+  { id:"birkin", n:"Hermès Birkin bag", p:12000, e:"👜", t:3, cap:500, k:"purse handbag luxury" },
+  { id:"rolex", n:"Rolex Daytona", p:16900, e:"⌚", t:3, cap:500, k:"watch luxury gold" },
+  { id:"piano", n:"Steinway grand piano", p:98000, e:"🎹", t:3, cap:500, k:"music instrument" },
+  { id:"wedding", n:"Average US wedding", p:35000, e:"💍", t:3, cap:500, k:"marriage ring party" },
+  { id:"tesla3", n:"Tesla Model 3", p:42500, e:"🚗", t:3, cap:500, k:"car electric ev" },
+  { id:"foodtruck", n:"Gourmet food truck", p:120000, e:"🚚", t:3, cap:500, k:"business restaurant" },
+  { id:"harvard", n:"Year at Harvard", p:87000, e:"🎓", t:3, cap:500, k:"college university tuition education" },
+  { id:"lambo", n:"Lamborghini Urus", p:245000, e:"🏎️", t:3, cap:500, k:"car supercar suv" },
+  { id:"home", n:"Median US house", p:403200, e:"🏠", t:3, cap:500, k:"home real estate property" },
+  { id:"sf90", n:"Ferrari SF90", p:530000, e:"🏁", t:3, cap:500, k:"car supercar ferrari" },
+  { id:"btc10", n:"10 Bitcoin", p:640000, e:"₿", t:3, cap:500, k:"crypto bitcoin coins" },
+  { id:"lightning", n:"McLaren F1 (classic)", p:20000000, e:"🧡", t:4, cap:200, k:"car classic collector" },
+  // Tier 4 — now we're talking
+  { id:"gbar", n:"Gold bar (400 oz)", p:1666400, e:"🪙", t:4, cap:200, k:"gold bullion metal" },
+  { id:"diamond", n:"10-carat flawless diamond", p:2200000, e:"💎", t:4, cap:200, k:"gem jewel jewelry" },
+  { id:"bugatti", n:"Bugatti Chiron", p:3900000, e:"🚘", t:4, cap:200, k:"car hypercar" },
+  { id:"ranch", n:"Montana cattle ranch", p:9500000, e:"🤠", t:4, cap:200, k:"land farm cowboy" },
+  { id:"heli", n:"Luxury helicopter", p:17000000, e:"🚁", t:4, cap:200, k:"aircraft chopper airbus" },
+  { id:"vineyard", n:"Napa vineyard estate", p:22000000, e:"🍇", t:4, cap:200, k:"wine winery grapes" },
+  { id:"penthouse", n:"NYC penthouse", p:25000000, e:"🌆", t:4, cap:200, k:"apartment manhattan real estate" },
+  { id:"banksy", n:"Banksy original", p:25000000, e:"🎨", t:4, cap:200, k:"art painting street" },
+  { id:"island", n:"Private Caribbean island", p:35000000, e:"🏖️", t:4, cap:200, k:"beach tropical paradise" },
+  { id:"carcol", n:"10-hypercar collection", p:45000000, e:"🏆", t:4, cap:200, k:"cars garage collector" },
+  { id:"g700", n:"Gulfstream G700 jet", p:80000000, e:"✈️", t:4, cap:200, k:"private plane aircraft" },
+  { id:"whisky", n:"Macallan 1926 whisky", p:2700000, e:"🥃", t:4, cap:200, k:"drink rare bottle scotch collector" },
+  { id:"racehorse", n:"Champion racehorse", p:3000000, e:"🐎", t:4, cap:200, k:"animal horse derby thoroughbred" },
+  { id:"panda", n:"Panda adoption (1 yr)", p:1000000, e:"🐼", t:4, cap:200, k:"animal zoo bamboo china cute" },
+  { id:"privatezoo", n:"Private zoo", p:50000000, e:"🦁", t:4, cap:200, k:"animals lions giraffes safari park" },
+  // Tier 5 — empire shopping
+  { id:"yacht", n:"100m superyacht", p:240000000, e:"🛥️", t:5, cap:50, k:"boat mega ship luxury" },
+  { id:"747", n:"Boeing 747-8", p:418400000, e:"🛫", t:5, cap:50, k:"jumbo jet plane airliner" },
+  { id:"monalisa", n:"Mona Lisa", p:1000000000, e:"🖼️", t:5, cap:1, k:"art painting louvre da vinci" },
+  { id:"cruise", n:"Giant cruise ship", p:2000000000, e:"🚢", t:5, cap:30, k:"ocean liner boat" },
+  { id:"moontrip", n:"Private Moon mission", p:2000000000, e:"🌕", t:5, cap:5, k:"space rocket lunar nasa" },
+  { id:"sphere", n:"Las Vegas Sphere", p:2300000000, e:"🔮", t:5, cap:10, k:"venue arena entertainment" },
+  { id:"skyscraper", n:"Manhattan skyscraper", p:2400000000, e:"🏙️", t:5, cap:30, k:"tower building real estate" },
+  { id:"f1team", n:"Formula 1 team", p:3000000000, e:"🏎️", t:5, cap:10, k:"racing motorsport" },
+  { id:"stadium", n:"Build a mega-stadium", p:5000000000, e:"🏟️", t:5, cap:10, k:"arena sports sofi" },
+  { id:"nba", n:"NBA team", p:6100000000, e:"🏀", t:5, cap:10, k:"basketball franchise celtics" },
+  { id:"nfl", n:"NFL franchise", p:8000000000, e:"🏈", t:5, cap:10, k:"football team franchise" },
+  { id:"windfarm", n:"Offshore wind farm", p:10000000000, e:"🌬️", t:5, cap:10, k:"energy green turbines" },
+  { id:"carrier", n:"Aircraft carrier", p:13000000000, e:"⚓", t:5, cap:10, k:"navy ship military" },
+  { id:"nuclear", n:"Nuclear power plant", p:14000000000, e:"⚛️", t:5, cap:10, k:"energy reactor atomic" },
+  { id:"chipfab", n:"Cutting-edge chip fab", p:20000000000, e:"🔬", t:5, cap:10, k:"semiconductor factory tsmc" },
+  { id:"xsocial", n:"A social network", p:44000000000, e:"🐦", t:5, cap:1, k:"twitter app platform acquisition" },
+  { id:"space", n:"Moon-landing program", p:93000000000, e:"🧑‍🚀", t:5, cap:2, k:"nasa artemis space rockets" },
+  { id:"hsr", n:"High-speed rail line", p:106000000000, e:"🚄", t:5, cap:3, k:"train bullet infrastructure" },
+  { id:"aquarium", n:"Giant public aquarium", p:300000000, e:"🐋", t:5, cap:50, k:"animals fish whale shark zoo" },
+  { id:"salvator", n:"Salvator Mundi painting", p:450000000, e:"🖌️", t:5, cap:1, k:"art da vinci auction masterpiece" },
+  { id:"megamansion", n:"27-floor mega-mansion", p:2000000000, e:"🏯", t:5, cap:10, k:"house antilia tower home luxury" },
+  { id:"spacestation", n:"Build a space station", p:150000000000, e:"🛰️", t:5, cap:2, k:"orbital iss space lab" },
+];
+
+/* ================= State & persistence ================= */
+const LS_KEY = "pgwp:billionaire-blowout";
+function loadSave() {
+  try {
+    const s = JSON.parse(localStorage.getItem(LS_KEY));
+    if (s && typeof s === "object") return { bestTimes: s.bestTimes || {}, trophies: s.trophies || [] };
+  } catch (e) {}
+  return { bestTimes: {}, trophies: [] };
+}
+function persist() { try { localStorage.setItem(LS_KEY, JSON.stringify(save)); } catch (e) {} }
+let save = loadSave();
+
+let state = null;
+let clockTimer = null;
+const CHEAPEST = Math.min(...GOODS.map(g => g.p));
+
+/* ================= Helpers ================= */
+const $ = s => document.querySelector(s);
+function fmt$(v) {
+  if (v >= 1e9) return "$" + (v / 1e9).toFixed(v >= 1e11 ? 0 : 1).replace(/\.0$/, "") + "B";
+  if (v >= 1e6) return "$" + (v / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
+  if (v >= 1e3) return "$" + Math.round(v / 1e3) + "K";
+  return "$" + v.toFixed(v % 1 ? 2 : 0);
+}
+function fmtFull(v) { return "$" + Math.round(v).toLocaleString("en-US"); }
+function fmtTime(ms) {
+  const m = Math.floor(ms / 60000), s = Math.floor(ms % 60000 / 1000), t = Math.floor(ms % 1000 / 100);
+  return m + ":" + String(s).padStart(2, "0") + "." + t;
+}
+/* ---- Cartoon avatar engine: one chibi style, per-person features ---- */
+const AV = {
+  musk:      { bg:"#a8dcff", skin:"#f2c79f", hair:"crop",     hc:"#5d4433", mouth:"smirk", outfit:["leather","#17181c"] },
+  page:      { bg:"#b8f2c9", skin:"#f2c79f", hair:"sidepart", hc:"#7a6a55", mouth:"smile", outfit:["tee","#3b6ea5"] },
+  brin:      { bg:"#ffc2a8", skin:"#eec49a", hair:"buzz",     hc:"#3a2f28", beard:"stubble", mouth:"grin",  outfit:["tee","#4b5563"] },
+  bezos:     { bg:"#ffe08a", skin:"#f2c79f", hair:"bald",     hc:"#8a7866", mouth:"laugh", outfit:["polo","#274472"] },
+  dell:      { bg:"#d3b5ff", skin:"#f2c79f", hair:"sidepart", hc:"#4a3b2f", glasses:"rimless", mouth:"smile", outfit:["blazer","#33415c","#dbe4ff"] },
+  zuckerberg:{ bg:"#a8dcff", skin:"#f8dcc0", hair:"curly",    hc:"#b98d5a", mouth:"soft",  outfit:["tee","#6b7280"], chain:true },
+  ellison:   { bg:"#b8f2c9", skin:"#eec49a", hair:"swept",    hc:"#9aa0a6", beard:"beard", mouth:"smirk", outfit:["blazer","#22303a","#e8e4da"] },
+  huang:     { bg:"#ffb3d1", skin:"#f2c79f", hair:"swept",    hc:"#3c4046", glasses:"rect", mouth:"smile", outfit:["leather","#17181c"] },
+  arnault:   { bg:"#ffe08a", skin:"#f2c79f", hair:"swept",    hc:"#cfd3d8", mouth:"soft",  outfit:["suit","#23272e","#fff","#7a1f2b"] },
+  buffett:   { bg:"#ffc2a8", skin:"#f4c9a5", hair:"receding", hc:"#efece4", glasses:"bigrect", mouth:"grin", outfit:["suit","#2f333b","#fff","#b3202c"] },
+  ortega:    { bg:"#a8dcff", skin:"#f2c79f", hair:"receding", hc:"#e8e4da", mouth:"smile", outfit:["blazer","#3b5b8c","#fff"] },
+  rwalton:   { bg:"#ffe08a", skin:"#f4c9a5", hair:"swept",    hc:"#b7b1a5", mouth:"smile", outfit:["blazer","#5b4a3a","#f2ead8"] },
+  jwalton:   { bg:"#b8f2c9", skin:"#f4c9a5", hair:"sidepart", hc:"#b7b1a5", glasses:"rect", mouth:"soft", outfit:["suit","#2e3a4e","#fff","#3f7cac"] },
+  ballmer:   { bg:"#ffb3d1", skin:"#f2bd97", hair:"bald",     hc:"#8a7866", mouth:"laugh", outfit:["polo","#7a1f2b"] },
+  slim:      { bg:"#d3b5ff", skin:"#e0aa7e", hair:"sidepart", hc:"#c9ccd1", glasses:"rect", beard:"mustache", mouth:"smile", outfit:["suit","#3a3f45","#fff","#8c6d1f"] },
+  awalton:   { bg:"#ffc2a8", skin:"#f4c9a5", hair:"bob",      hc:"#ddd0ab", mouth:"smile", outfit:["blouse","#2a7f7f"], pearls:true, earrings:true },
+  bloomberg: { bg:"#a8dcff", skin:"#f2c79f", hair:"sidepart", hc:"#b9bdc4", mouth:"smile", outfit:["suit","#262b33","#fff","#365e8c"], pocketSquare:true },
+  cz:        { bg:"#ffe08a", skin:"#f6cfa2", hair:"buzz",     hc:"#23201d", glasses:"rimless", mouth:"smile", outfit:["hoodie","#1f2124","#4a4e55"] },
+  gates:     { bg:"#b8f2c9", skin:"#f2c79f", hair:"sidepart", hc:"#b3a68b", glasses:"round", mouth:"soft", outfit:["sweater","#7a3648","#fff"] },
+  peterffy:  { bg:"#ffb3d1", skin:"#f4c9a5", hair:"swept",    hc:"#e8e6df", mouth:"soft",  outfit:["pinstripe","#2c3140","#fff","#5d3754"] },
+};
+const HAIR = {
+  bald:     () => "",
+  crop:     c => `<path d="M26,46 Q25,18 50,17 Q75,18 74,46 L74,43 Q74,30 61,28 Q52,26 44,28 Q27,31 26,43 Z" fill="${c}"/>`,
+  buzz:     c => `<path d="M28,42 Q28,19 50,19 Q72,19 72,42 L72,40 Q71,26 50,25 Q29,26 28,40 Z" fill="${c}" opacity="0.92"/>`,
+  sidepart: c => `<path d="M26,46 Q25,17 50,17 Q75,17 74,46 L74,43 Q74,27 60,26 L38,30 Q27,33 26,44 Z" fill="${c}"/>`,
+  swept:    c => `<path d="M27,42 Q25,14 50,14 Q75,14 73,42 L73,39 Q72,23 50,22 Q28,23 27,39 Z" fill="${c}"/>`,
+  receding: c => `<path d="M26,46 Q26,24 37,22 Q44,21 46,27 Q50,24 54,27 Q56,21 63,22 Q74,24 74,46 L74,43 Q72,31 62,30 Q54,29 50,32 Q46,29 38,30 Q28,31 26,43 Z" fill="${c}"/>`,
+  curly:    c => `<path d="M26,44 Q25,17 50,17 Q75,17 74,44 L74,41 Q73,30 64,30 Q61,25 54,28 Q50,24 45,28 Q38,25 36,30 Q27,30 26,41 Z" fill="${c}"/>`,
+  bob:      c => `<path d="M24,62 Q21,20 50,17 Q79,20 76,62 Q76,66 71,65 Q74,45 67,36 Q59,29 50,29 Q41,29 33,36 Q26,45 29,65 Q24,66 24,62 Z" fill="${c}"/>`,
+};
+const GLASSES = {
+  round:   `<g stroke="#2c3540" stroke-width="2.2" fill="rgba(255,255,255,.10)"><circle cx="40" cy="47" r="8"/><circle cx="60" cy="47" r="8"/><path d="M48,46 Q50,44 52,46 M32,46 L27,44 M68,46 L73,44" fill="none"/></g>`,
+  rect:    `<g stroke="#2c3540" stroke-width="2.2" fill="rgba(255,255,255,.10)"><rect x="31.5" y="40.5" width="16" height="12" rx="3"/><rect x="52.5" y="40.5" width="16" height="12" rx="3"/><path d="M47.5,45 Q50,43.5 52.5,45 M31.5,45 L27,44 M68.5,45 L73,44" fill="none"/></g>`,
+  bigrect: `<g stroke="#2c3540" stroke-width="2.4" fill="rgba(255,255,255,.10)"><rect x="29.5" y="38.5" width="18" height="15" rx="3.5"/><rect x="52.5" y="38.5" width="18" height="15" rx="3.5"/><path d="M47.5,44 Q50,42.5 52.5,44 M29.5,44 L26,43 M70.5,44 L74,43" fill="none"/></g>`,
+  rimless: `<g stroke="#5a6672" stroke-width="1.3"><rect x="32" y="41.5" width="15.5" height="10.5" rx="2.5" fill="rgba(220,235,255,.28)"/><rect x="52.5" y="41.5" width="15.5" height="10.5" rx="2.5" fill="rgba(220,235,255,.28)"/><path d="M47.5,45 Q50,43.8 52.5,45 M32,45 L27,44 M68,45 L73,44" fill="none"/></g>`,
+};
+const MOUTH = {
+  smile: `<path d="M43,58.5 Q50,65 57,58.5" stroke="#5b3d33" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+  soft:  `<path d="M45,59.5 Q50,63 55,59.5" stroke="#5b3d33" stroke-width="2.2" fill="none" stroke-linecap="round"/>`,
+  smirk: `<path d="M44,60.5 Q51,64 57,58" stroke="#5b3d33" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+  grin:  `<path d="M42,58 Q50,69 58,58 Z" fill="#6b3d3d"/><rect x="45" y="58" width="10" height="3" rx="1.5" fill="#fff"/>`,
+  laugh: `<ellipse cx="50" cy="61.5" rx="7.5" ry="6" fill="#6b3d3d"/><rect x="44" y="56.8" width="12" height="3.4" rx="1.7" fill="#fff"/><ellipse cx="50" cy="65" rx="4" ry="2.4" fill="#ff8b9c"/>`,
+};
+function beardSVG(kind, c) {
+  const band = `M27,48 Q28,72 50,73 Q72,72 73,48 Q71,64 50,66 Q29,64 27,48 Z`;
+  if (kind === "beard")   return `<path d="${band}" fill="${c}"/><path d="M41,56.5 Q45.5,53.5 50,56 Q54.5,53.5 59,56.5 Q55,59.5 50,58.5 Q45,59.5 41,56.5 Z" fill="${c}"/>`;
+  if (kind === "stubble") return `<path d="${band}" fill="${c}" opacity=".28"/>`;
+  if (kind === "mustache")return `<path d="M41,56.5 Q45.5,53.5 50,56 Q54.5,53.5 59,56.5 Q55,59.5 50,58.5 Q45,59.5 41,56.5 Z" fill="${c}"/>`;
+  return "";
+}
+function outfitSVG(a) {
+  const [type, col, alt, tie] = a.outfit;
+  let s = `<path d="M19,100 Q19,77 38,75 L62,75 Q81,77 81,100 Z" fill="${col}"/>`;
+  const tiePath = t => `<rect x="47.8" y="75.5" width="4.4" height="3" rx="1" fill="${t}"/><path d="M48,78.5 L52,78.5 L51,85 L50,90 L49,85 Z" fill="${t}"/>`;
+  if (type === "suit" || type === "pinstripe") {
+    s += `<path d="M43,75 L57,75 L50,89 Z" fill="${alt || "#fff"}"/>` + (tie ? tiePath(tie) : "");
+    s += `<path d="M43,75 L50,89 L38,87 Z" fill="rgba(0,0,0,.15)"/><path d="M57,75 L50,89 L62,87 Z" fill="rgba(0,0,0,.15)"/>`;
+    if (type === "pinstripe") for (let x = 26; x <= 74; x += 7) s += `<line x1="${x}" y1="82" x2="${x}" y2="100" stroke="rgba(255,255,255,.18)" stroke-width="1"/>`;
+    if (a.pocketSquare) s += `<rect x="60" y="83" width="6" height="4" fill="#fff" transform="rotate(-8 63 85)"/>`;
+  } else if (type === "blazer") {
+    s += `<path d="M42,75 L58,75 L50,90 Z" fill="${alt || "#fff"}"/><path d="M42,75 L50,90 L37,87 Z" fill="rgba(0,0,0,.15)"/><path d="M58,75 L50,90 L63,87 Z" fill="rgba(0,0,0,.15)"/>`;
+  } else if (type === "polo") {
+    s += `<path d="M40,75 L47,76 L43,84 Z" fill="rgba(255,255,255,.85)"/><path d="M60,75 L53,76 L57,84 Z" fill="rgba(255,255,255,.85)"/>`;
+  } else if (type === "tee") {
+    s += `<path d="M42,76 Q50,81 58,76" stroke="rgba(255,255,255,.35)" stroke-width="2" fill="none"/>`;
+    if (a.chain) s += `<path d="M40,79 Q50,87 60,79" stroke="#e7c14d" stroke-width="2" fill="none" stroke-dasharray="2.6 1.6"/>`;
+  } else if (type === "hoodie") {
+    s += `<path d="M34,88 Q34,74 50,74 Q66,74 66,88" stroke="${alt || "rgba(255,255,255,.25)"}" stroke-width="3" fill="none"/><line x1="46" y1="81" x2="46" y2="91" stroke="${alt}" stroke-width="1.6"/><line x1="54" y1="81" x2="54" y2="91" stroke="${alt}" stroke-width="1.6"/>`;
+  } else if (type === "leather") {
+    s += `<path d="M43,75 L50,80 L46,85 Z" fill="#2b2f36"/><path d="M57,75 L50,80 L54,85 Z" fill="#2b2f36"/><line x1="50" y1="80" x2="50" y2="100" stroke="#4a4e55" stroke-width="1.6" stroke-dasharray="2.5 2"/>`;
+  } else if (type === "sweater") {
+    s += `<path d="M43,75 L47,80 L50,76 L53,80 L57,75" stroke="${alt || "#fff"}" stroke-width="2.4" fill="none"/>`;
+  } else if (type === "blouse") {
+    s += `<path d="M42,75 Q50,83 58,75 Z" fill="${a.skin}"/>`;
+    if (a.pearls) s += [[44,79],[47,81],[50,82],[53,81],[56,79]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="1.7" fill="#f3ead9" stroke="#d9c68e" stroke-width=".5"/>`).join("");
+  }
+  return s;
+}
+function avatarSVG(b) {
+  const a = AV[b.id];
+  if (!a) return `<span>${b.emoji}</span>`;
+  const brow = a.hair === "bald" ? "#8a7866" : a.hc;
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${b.name}">
+    <circle cx="50" cy="50" r="50" fill="${a.bg}"/>
+    ${outfitSVG(a)}
+    <path d="M44,60 h12 v14 h-12 z" fill="${a.skin}"/>
+    <circle cx="25" cy="48" r="5" fill="${a.skin}"/><circle cx="75" cy="48" r="5" fill="${a.skin}"/>
+    ${a.earrings ? `<circle cx="24.5" cy="53" r="1.8" fill="#f3ead9"/><circle cx="75.5" cy="53" r="1.8" fill="#f3ead9"/>` : ""}
+    <ellipse cx="50" cy="45" rx="24" ry="26" fill="${a.skin}"/>
+    ${beardSVG(a.beard, a.hc)}
+    ${MOUTH[a.mouth] || MOUTH.smile}
+    ${a.beard === "beard" || a.beard === "mustache" ? beardSVG("mustache", a.hc) : ""}
+    <path d="M50,50 Q52.5,53 50,55.5" stroke="#c98f66" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <ellipse cx="33" cy="55" rx="4.5" ry="2.6" fill="#ff8fa3" opacity=".32"/><ellipse cx="67" cy="55" rx="4.5" ry="2.6" fill="#ff8fa3" opacity=".32"/>
+    <circle cx="40" cy="47" r="4.3" fill="#2e2620"/><circle cx="60" cy="47" r="4.3" fill="#2e2620"/>
+    <circle cx="41.6" cy="45.4" r="1.5" fill="#fff"/><circle cx="61.6" cy="45.4" r="1.5" fill="#fff"/>
+    <path d="M34,38.5 Q40,36 46,38.5" stroke="${brow}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M54,38.5 Q60,36 66,38.5" stroke="${brow}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    ${(HAIR[a.hair] || HAIR.bald)(a.hc)}
+    ${GLASSES[a.glasses] || ""}
+  </svg>`;
+}
+function avatarHTML(b) {
+  return `<img src="icons/${b.id}.png" alt="${b.name}" onerror="this.remove()">${avatarSVG(b)}`;
+}
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
+  $("#" + id).classList.add("active");
+}
+
+/* ================= Menu ================= */
+function renderMenu() {
+  const roster = $("#roster");
+  roster.innerHTML = "";
+  BILLIONAIRES.forEach((b, i) => {
+    const card = document.createElement("button");
+    card.className = "b-card";
+    const best = save.bestTimes[b.id];
+    card.innerHTML = `
+      <span class="rank">#${i + 1}</span>
+      ${save.trophies.includes(b.id) ? '<span class="trophy">🏆</span>' : ""}
+      <span class="avatar">${avatarHTML(b)}</span>
+      <h3>${b.name}</h3>
+      <span class="worth">${fmt$(b.worth)}</span>
+      <span class="src">${b.src}</span>
+      <span class="best">${best ? "⏱ best " + fmtTime(best) : ""}</span>`;
+    card.addEventListener("click", () => startRun(b));
+    roster.appendChild(card);
+  });
+  $("#trophyCount").textContent = `🏆 Trophy shelf: ${save.trophies.length} / ${BILLIONAIRES.length} fortunes emptied`;
+}
+
+/* ================= Run lifecycle ================= */
+function startRun(b) {
+  state = {
+    b, remaining: b.worth, startedAt: 0, elapsed: 0, running: false,
+    purchases: new Map(), shelf: [], spent: 0, taps: 0,
+  };
+  $("#playAvatar").innerHTML = avatarHTML(b);
+  $("#playName").textContent = b.name + "'s wallet";
+  $("#receipt").innerHTML = "🧾 Go go go!";
+  $("#search").value = "";
+  updateWallet();
+  refreshShelf();
+  renderShop();
+  showScreen("play");
+  countdown(3, () => {
+    state.running = true;
+    state.startedAt = performance.now();
+    clockTimer = setInterval(tick, 100);
+  });
+}
+function countdown(n, done) {
+  const el = $("#countdown");
+  el.style.display = "grid";
+  el.textContent = n;
+  const iv = setInterval(() => {
+    n--;
+    if (n <= 0) { clearInterval(iv); el.style.display = "none"; done(); }
+    else el.textContent = n;
+  }, 650);
+}
+function tick() {
+  if (!state || !state.running) return;
+  state.elapsed = performance.now() - state.startedAt;
+  $("#clock").textContent = fmtTime(state.elapsed);
+}
+function endRun(won) {
+  state.elapsed = performance.now() - state.startedAt;
+  state.running = false;
+  clearInterval(clockTimer);
+  if (!won) { showScreen("menu"); renderMenu(); return; }
+
+  const b = state.b, t = Math.round(state.elapsed);
+  const prevBest = save.bestTimes[b.id];
+  const isBest = !prevBest || t < prevBest;
+  if (isBest) save.bestTimes[b.id] = t;
+  if (!save.trophies.includes(b.id)) save.trophies.push(b.id);
+  persist();
+
+  $("#resAvatar").innerHTML = avatarHTML(b);
+  $("#resTitle").textContent = `You emptied ${b.name}'s fortune!`;
+  $("#resTime").textContent = fmtTime(t);
+  $("#resBest").textContent = isBest ? "🌟 NEW BEST TIME!" : `best: ${fmtTime(prevBest)}`;
+
+  let items = 0, biggest = null, favorite = null;
+  for (const [gid, q] of state.purchases) {
+    items += q;
+    const g = GOODS.find(x => x.id === gid);
+    if (!biggest || g.p * q > biggest.total) biggest = { g, total: g.p * q };
+    if (!favorite || q > favorite.q) favorite = { g, q };
+  }
+  $("#resStats").innerHTML = `
+    <span>💰 Fortune destroyed: <b>${fmtFull(b.worth)}</b></span>
+    <span>🛍️ Items bought: <b>${items.toLocaleString()}</b></span>
+    <span>🥇 Biggest splurge: <b>${biggest ? biggest.g.e + " " + biggest.g.n + " — " + fmt$(biggest.total) : "—"}</b></span>
+    <span>💘 Favorite thing: <b>${favorite ? favorite.g.e + " " + favorite.q.toLocaleString() + "× " + favorite.g.n : "—"}</b></span>
+    <span>👆 Shopping speed: <b>${(state.taps / (t / 1000)).toFixed(1)} buys/sec</b></span>`;
+  showScreen("results");
+  confetti();
+}
+
+/* ================= Wallet & buying ================= */
+function updateWallet() {
+  const amt = $("#walletAmt");
+  amt.textContent = fmtFull(state.remaining);
+  amt.classList.remove("flash");
+  void amt.offsetWidth;
+  amt.classList.add("flash");
+  clearTimeout(updateWallet._t);
+  updateWallet._t = setTimeout(() => amt.classList.remove("flash"), 180);
+  $("#walletBar").style.width = (state.remaining / state.b.worth * 100) + "%";
+}
+function qtyFor(g, want) {
+  const bought = state.purchases.get(g.id) || 0;
+  const room = g.cap - bought;
+  const afford = Math.floor(state.remaining / g.p);
+  const n = want === "max" ? Infinity : want;
+  return Math.max(0, Math.min(n, room, afford));
+}
+function buy(g, want, ev) {
+  if (!state || !state.running) return 0;
+  const q = qtyFor(g, want);
+  if (q <= 0) return 0;
+  const total = g.p * q;
+  state.remaining = Math.max(0, state.remaining - total);
+  state.spent += total;
+  state.taps++;
+  state.purchases.set(g.id, (state.purchases.get(g.id) || 0) + q);
+  updateWallet();
+  $("#receipt").innerHTML = `🧾 ${g.e} <b>${q.toLocaleString()}× ${g.n}</b> — ${fmt$(total)}`;
+  if (ev) floatText("−" + fmt$(total), ev.clientX, ev.clientY);
+  if (state.remaining <= 0) { endRun(true); return q; }
+  refreshShelf();
+  renderShop();
+  return q;
+}
+function floatText(txt, x, y) {
+  const f = document.createElement("div");
+  f.className = "float-text";
+  f.textContent = txt;
+  f.style.left = Math.max(4, x - 30) + "px";
+  f.style.top = Math.max(4, y - 34) + "px";
+  document.body.appendChild(f);
+  setTimeout(() => f.remove(), 900);
+}
+
+/* ================= Shop list ================= */
+const TIER_COLORS = { 1: "var(--lime)", 2: "var(--sky)", 3: "var(--pink)", 4: "var(--violet)", 5: "var(--gold)" };
+const byId = id => GOODS.find(g => g.id === id);
+/* Keep a stable 10-item shelf spanning the price range; only swap rows the
+   player can no longer buy (capped out or unaffordable). */
+function refreshShelf() {
+  const shelf = (state.shelf || []).filter(id => qtyFor(byId(id), 1) > 0);
+  if (shelf.length < 10) {
+    const have = new Set(shelf);
+    const afford = GOODS.filter(g => !have.has(g.id) && qtyFor(g, 1) > 0).sort((a, b) => b.p - a.p);
+    const need = 10 - shelf.length;
+    if (afford.length <= need) shelf.push(...afford.map(g => g.id));
+    else {
+      for (let i = 0; i < need; i++) {
+        const g = afford[Math.round(i * (afford.length - 1) / Math.max(1, need - 1))];
+        if (!have.has(g.id)) { shelf.push(g.id); have.add(g.id); }
+      }
+      for (const g of afford) {
+        if (shelf.length >= 10) break;
+        if (!have.has(g.id)) { shelf.push(g.id); have.add(g.id); }
+      }
+    }
+    shelf.sort((a, b) => byId(b).p - byId(a).p);
+  }
+  state.shelf = shelf;
+}
+function itemRow(g) {
+  const row = document.createElement("div");
+  row.className = "item";
+  const can = qtyFor(g, 1) > 0;
+  if (!can) row.classList.add("dim");
+  const bought = state.purchases.get(g.id) || 0;
+  row.innerHTML = `
+    <div class="tile" style="background:${TIER_COLORS[g.t]}"><img src="icons/goods/${g.id}.png" alt="" onerror="this.remove()">${g.e}</div>
+    <div class="info">
+      <h4>${g.n}</h4>
+      <div class="up">${fmt$(g.p)} each</div>
+      <div class="owned">${bought ? "🛍️ ×" + bought.toLocaleString() + " owned" : ""}</div>
+    </div>
+    <div class="buybtns"></div>`;
+  const btns = row.querySelector(".buybtns");
+  [["+1", 1], ["+10", 10], ["MAX", "max"]].forEach(([label, want]) => {
+    const btn = document.createElement("button");
+    btn.textContent = label;
+    if (want === "max") btn.className = "bmax";
+    btn.disabled = !can;
+    btn.addEventListener("click", ev => buy(g, want, ev));
+    btns.appendChild(btn);
+  });
+  return row;
+}
+function tipRow() {
+  const row = document.createElement("div");
+  row.className = "item tip";
+  row.innerHTML = `
+    <div class="tile" style="background:var(--gold)">🫙</div>
+    <div class="info">
+      <h4>Tip jar — every last cent!</h4>
+      <div class="up">${fmtFull(state.remaining)}</div>
+      <div class="owned"></div>
+    </div>
+    <div class="buybtns"></div>`;
+  const btn = document.createElement("button");
+  btn.className = "bmax";
+  btn.textContent = "TIP!";
+  btn.addEventListener("click", () => {
+    state.remaining = 0;
+    state.taps++;
+    $("#receipt").innerHTML = "🧾 🫙 <b>Tip jar</b> — every last cent!";
+    updateWallet();
+    endRun(true);
+  });
+  row.querySelector(".buybtns").appendChild(btn);
+  return row;
+}
+function renderShop() {
+  if (!state) return;
+  const q = $("#search").value.trim();
+  const frag = document.createDocumentFragment();
+  if (state.remaining > 0 && state.remaining < CHEAPEST) frag.appendChild(tipRow());
+  let list;
+  if (q) {
+    list = GOODS.map(g => [fuzzyScore(q, g), g]).filter(([s]) => s > 0)
+      .sort((a, b) => b[0] - a[0]).slice(0, 10).map(([, g]) => g);
+    if (!list.length) {
+      const d = document.createElement("div");
+      d.className = "noresults";
+      d.textContent = "🤷 Not in the catalog — try “yacht”, “gold” or “island”";
+      frag.appendChild(d);
+    }
+  } else list = state.shelf.map(byId);
+  for (const g of list) frag.appendChild(itemRow(g));
+  $("#shop").replaceChildren(frag);
+}
+
+/* ================= Search (fuzzy) ================= */
+function fuzzyScore(q, g) {
+  q = q.toLowerCase().trim();
+  if (!q) return 0;
+  const hay = (g.n + " " + g.k).toLowerCase();
+  if (hay.includes(q)) return 100 - hay.indexOf(q);
+  let qi = 0;
+  for (const ch of hay) if (ch === q[qi]) qi++;
+  return qi === q.length ? 40 : 0;
+}
+$("#search").addEventListener("input", renderShop);
+$("#search").addEventListener("keydown", ev => {
+  if (ev.key === "Enter") {
+    const first = $("#shop .item:not(.dim) .buybtns button");
+    if (first) first.click();
+    ev.preventDefault();
+  }
+});
+
+/* ================= Controls ================= */
+$("#quitBtn").addEventListener("click", () => endRun(false));
+$("#againBtn").addEventListener("click", () => startRun(state.b));
+$("#rosterBtn").addEventListener("click", () => { renderMenu(); showScreen("menu"); });
+
+/* ================= Confetti ================= */
+function confetti() {
+  const colors = ["#ffd166", "#ff7eb6", "#6ecbff", "#9ef01a", "#c77dff", "#ff8f6b"];
+  for (let i = 0; i < 90; i++) {
+    const c = document.createElement("div");
+    c.className = "confetti";
+    c.style.left = Math.random() * 100 + "vw";
+    c.style.width = c.style.height = 5 + Math.random() * 7 + "px";
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = 1.6 + Math.random() * 1.8 + "s";
+    c.style.animationDelay = Math.random() * 0.7 + "s";
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 4200);
+  }
+}
+
+renderMenu();
+</script>
+</body>
+</html>
