@@ -4,23 +4,22 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Play Game With Phoebe</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕹️</text></svg>">
   <style>
     :root {
       color-scheme: light;
       --ink: #2c2350;
       --muted: #6b628f;
-      --line: rgba(60, 40, 120, 0.18);
-      --panel: rgba(255, 255, 255, 0.82);
-      --accent: #ffc94d;
-      --green: #16834f;
+      --line: rgba(60, 40, 120, 0.16);
+      --panel: rgba(255, 255, 255, 0.88);
+      --gold: #ffc94d;
+      --gold-grad: linear-gradient(180deg, #ffe9a3, #ffc94d 55%, #f0a832);
+      --candy: linear-gradient(90deg, #ff5fa2, #ff9a3d, #ffd43d, #43d97b, #3db9ff, #a06bff, #ff5fa2);
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
-    html,
-    body {
+    html, body {
       min-height: 100%;
       margin: 0;
       color: var(--ink);
@@ -29,139 +28,168 @@
         linear-gradient(rgba(255, 252, 245, 0.30), rgba(255, 252, 245, 0.45)),
         url("assets/ai-background.png?v=2") center / cover fixed,
         #fdf6e6;
+      overflow-x: hidden;
     }
 
-    body {
-      display: grid;
-      place-items: center;
-      padding: 32px;
-    }
+    body { display: grid; place-items: center; padding: 32px; }
 
-    main {
-      width: min(980px, 100%);
-      display: grid;
-      gap: 22px;
-    }
+    main { width: min(980px, 100%); display: grid; gap: 26px; position: relative; z-index: 2; }
 
-    header {
-      display: grid;
-      gap: 10px;
+    /* ---------- Floating doodles with parallax ---------- */
+    #doodles { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+    .doodle {
+      position: absolute; font-size: 30px; opacity: .8;
+      filter: drop-shadow(0 3px 5px rgba(60, 30, 120, .18));
+      animation: bob 5s ease-in-out infinite alternate;
+      transition: translate .4s ease-out;
     }
+    @keyframes bob { from { transform: translateY(-9px) rotate(-7deg); } to { transform: translateY(9px) rotate(7deg); } }
 
+    /* ---------- Hero ---------- */
+    header { display: grid; gap: 10px; animation: pop-in .7s cubic-bezier(.2, 1.6, .4, 1) both; }
     h1 {
-      margin: 0;
-      max-width: 760px;
-      font-size: clamp(42px, 8vw, 84px);
-      line-height: 0.92;
-      letter-spacing: 0;
+      margin: 0; max-width: 800px;
+      font-size: clamp(44px, 8vw, 86px); line-height: .95; letter-spacing: -1px; font-weight: 900;
+      background: var(--candy); background-size: 300% 100%;
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      animation: candy-shift 7s linear infinite;
+      filter: drop-shadow(0 2px 0 rgba(255,255,255,.8));
     }
+    @keyframes candy-shift { to { background-position: 300% 0; } }
+    h1 .pad { display: inline-block; animation: wiggle 2.2s ease-in-out infinite; transform-origin: 70% 70%; }
+    @keyframes wiggle { 0%, 100% { rotate: -12deg; } 50% { rotate: 14deg; } }
+    header p { max-width: 640px; margin: 0; color: var(--muted); font-size: 18px; line-height: 1.55; font-weight: 500; }
 
-    p {
-      max-width: 680px;
-      margin: 0;
-      color: var(--muted);
-      font-size: 18px;
-      line-height: 1.55;
-    }
-
-    .game-list {
-      display: grid;
-      gap: 12px;
-      padding: 0;
-      margin: 0;
-      list-style: none;
-    }
-
+    /* ---------- Cards ---------- */
+    .game-list { display: grid; gap: 18px; padding: 0; margin: 0; list-style: none; }
     .game-card {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 18px;
-      align-items: center;
-      padding: 18px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: var(--panel);
-      backdrop-filter: blur(16px);
+      --tilt-x: 0deg; --tilt-y: 0deg; --accent-grad: linear-gradient(90deg, #3db9ff, #a06bff);
+      display: grid; grid-template-columns: 140px 1fr auto; gap: 20px; align-items: center;
+      padding: 18px 22px 18px 18px;
+      border: 2px solid transparent; border-radius: 20px;
+      background:
+        linear-gradient(var(--panel), var(--panel)) padding-box,
+        var(--accent-grad) border-box;
+      box-shadow: 0 10px 26px rgba(80, 40, 160, .14);
+      backdrop-filter: blur(14px);
+      position: relative; overflow: hidden;
+      transform: perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+      transition: box-shadow .25s;
+      animation: pop-in .7s cubic-bezier(.2, 1.6, .4, 1) both;
     }
-
-    .game-card h2 {
-      margin: 0 0 6px;
-      font-size: 24px;
-      letter-spacing: 0;
+    .game-card:nth-child(2) { animation-delay: .12s; }
+    .game-card:nth-child(3) { animation-delay: .24s; }
+    @keyframes pop-in { from { opacity: 0; transform: translateY(26px) scale(.96); } }
+    .game-card:hover { box-shadow: 0 18px 40px rgba(80, 40, 160, .22); }
+    .game-card::after {  /* shine sweep */
+      content: ""; position: absolute; top: 0; bottom: 0; left: -80%; width: 40%;
+      background: linear-gradient(105deg, transparent, rgba(255, 255, 255, .65), transparent);
+      transform: skewX(-20deg); transition: left .6s ease;
+      pointer-events: none;
     }
+    .game-card:hover::after { left: 130%; }
 
-    .game-card p {
-      font-size: 15px;
+    .cover {
+      width: 140px; height: 110px; border-radius: 14px; display: grid; place-items: center;
+      background: var(--accent-grad); position: relative; overflow: hidden;
+      box-shadow: inset 0 -6px 12px rgba(0,0,0,.14), inset 0 4px 10px rgba(255,255,255,.35);
     }
-
-    a {
-      color: #17130a;
-      text-decoration: none;
-      font-weight: 800;
+    .cover .big { font-size: 52px; filter: drop-shadow(0 4px 6px rgba(0,0,0,.25)); animation: bob 3.5s ease-in-out infinite alternate; }
+    .cover .cast { display: flex; }
+    .cover .cast img {
+      width: 54px; height: 54px; border-radius: 50%; border: 2.5px solid #fff;
+      margin-left: -14px; box-shadow: 0 3px 8px rgba(0,0,0,.25);
+      transition: transform .2s;
     }
+    .cover .cast img:first-child { margin-left: 0; }
+    .game-card:hover .cast img { transform: translateY(-5px) rotate(-4deg); }
+    .game-card:hover .cast img:nth-child(2) { transform: translateY(-9px); }
+    .game-card:hover .cast img:nth-child(3) { transform: translateY(-5px) rotate(4deg); }
 
+    .game-card h2 { margin: 0 0 6px; font-size: 26px; letter-spacing: -.3px; font-weight: 800; }
+    .game-card .desc { font-size: 15px; margin: 0; color: var(--muted); line-height: 1.5; }
+
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .pill {
+      border-radius: 999px; padding: 6px 11px; font-size: 12.5px; font-weight: 800; border: 1.5px solid;
+      animation: pop-in .5s cubic-bezier(.2, 1.6, .4, 1) both;
+    }
+    .pill:nth-child(1) { color: #14603c; background: #d3f8e0; border-color: #7fe0a8; animation-delay: .25s; }
+    .pill:nth-child(2) { color: #8a4a00; background: #ffedcc; border-color: #ffca7a; animation-delay: .33s; }
+    .pill:nth-child(3) { color: #6b2a86; background: #f3dcff; border-color: #dba3f5; animation-delay: .41s; }
+    .pill:nth-child(4) { color: #0d5f8a; background: #d8f0ff; border-color: #8ed4ff; animation-delay: .49s; }
+
+    a { text-decoration: none; }
     .play-link {
-      display: inline-grid;
-      min-height: 44px;
-      place-items: center;
-      padding: 0 18px;
-      border-radius: 8px;
-      background: var(--accent);
+      position: relative; display: inline-grid; min-height: 52px; place-items: center;
+      padding: 0 30px; border-radius: 14px; overflow: hidden;
+      background: var(--gold-grad); color: #3a2405; font-weight: 900; font-size: 17px;
+      border: 1.5px solid #ffe9a3;
+      box-shadow: 0 6px 14px rgba(240, 168, 50, .45), inset 0 2px 0 rgba(255,255,255,.6);
+      transition: transform .15s;
       white-space: nowrap;
     }
-
-    .meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 12px;
+    .play-link:hover { transform: scale(1.07) rotate(-1.5deg); animation: pulse-glow 1s ease-in-out infinite alternate; }
+    @keyframes pulse-glow {
+      from { box-shadow: 0 6px 14px rgba(240, 168, 50, .45), inset 0 2px 0 rgba(255,255,255,.6); }
+      to   { box-shadow: 0 6px 26px rgba(240, 168, 50, .85), inset 0 2px 0 rgba(255,255,255,.6); }
     }
-
-    .pill {
-      border: 1px solid rgba(22, 131, 79, 0.35);
-      border-radius: 999px;
-      color: #14603c;
-      padding: 6px 10px;
-      font-size: 13px;
-      font-weight: 700;
-      background: rgba(47, 213, 115, 0.18);
+    .ripple {
+      position: absolute; border-radius: 50%; background: rgba(255,255,255,.75);
+      transform: scale(0); animation: rip .5s ease-out forwards; pointer-events: none;
     }
+    @keyframes rip { to { transform: scale(3); opacity: 0; } }
 
-    @media (max-width: 640px) {
-      body {
-        padding: 18px;
-      }
+    footer { text-align: center; color: var(--muted); font-size: 13.5px; font-weight: 600; animation: pop-in .7s .4s both; }
 
-      .game-card {
-        grid-template-columns: 1fr;
-      }
+    .confetti { position: fixed; top: -12px; border-radius: 2px; pointer-events: none; z-index: 50; animation: fall linear forwards; }
+    @keyframes fall { to { transform: translateY(105vh) rotate(720deg); } }
+
+    @media (max-width: 680px) {
+      body { padding: 18px; }
+      .game-card { grid-template-columns: 1fr; text-align: center; }
+      .cover { width: 100%; height: 120px; }
+      .meta { justify-content: center; }
+      .play-link { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
     }
   </style>
 </head>
 <body>
+  <div id="doodles" aria-hidden="true"></div>
   <main>
     <header>
-      <h1>Play Game With Phoebe</h1>
-      <p>A tidy little browser arcade for games built with Codex. New games can live here as their own folders under the games directory.</p>
+      <h1><span class="pad">🕹️</span> Play Game With Phoebe</h1>
+      <p>A tiny candy-colored arcade of browser games. Pick a card, press Play, lose track of time.</p>
     </header>
 
     <ul class="game-list" aria-label="Games">
-      <li class="game-card">
+      <li class="game-card" style="--accent-grad: linear-gradient(90deg, #43d97b, #3db9ff)">
+        <div class="cover"><span class="big">🏓</span></div>
         <div>
           <h2>Table Tennis</h2>
-          <p>Play against the computer with three difficulty levels, configurable match length, and keyboard paddle control.</p>
+          <p class="desc">Play against the computer with three difficulty levels, configurable match length, and keyboard paddle control.</p>
           <div class="meta" aria-label="Game details">
             <span class="pill">Playable</span>
             <span class="pill">Keyboard</span>
             <span class="pill">Single HTML</span>
           </div>
         </div>
-        <a class="play-link" href="games/table-tennis/index.html">Play</a>
+        <a class="play-link" href="games/table-tennis/index.html">Play ▶</a>
       </li>
-      <li class="game-card">
+      <li class="game-card" style="--accent-grad: linear-gradient(90deg, #ff9a3d, #ff5fa2, #a06bff)">
+        <div class="cover">
+          <div class="cast">
+            <img src="games/billionaire-blowout/icons/musk.png" alt="Cartoon Elon Musk">
+            <img src="games/billionaire-blowout/icons/buffett.png" alt="Cartoon Warren Buffett">
+            <img src="games/billionaire-blowout/icons/bezos.png" alt="Cartoon Jeff Bezos">
+          </div>
+        </div>
         <div>
           <h2>Billionaire Blowout</h2>
-          <p>You get Elon Musk's trillion dollars and a stopwatch — blow it all on Big Macs, superyachts, and aircraft carriers at real market prices. Empty all 20 fortunes to fill the trophy shelf.</p>
+          <p class="desc">You get Elon Musk's trillion dollars and a stopwatch — blow it all on Big Macs, superyachts, and aircraft carriers at real market prices. Empty all 20 fortunes to fill the trophy shelf.</p>
           <div class="meta" aria-label="Game details">
             <span class="pill">Playable</span>
             <span class="pill">Touch</span>
@@ -169,9 +197,81 @@
             <span class="pill">Single HTML</span>
           </div>
         </div>
-        <a class="play-link" href="games/billionaire-blowout/index.html">Play</a>
+        <a class="play-link" href="games/billionaire-blowout/index.html">Play ▶</a>
       </li>
     </ul>
+
+    <footer>made with 🧡 by Phoebe &amp; her AI sidekicks — new games land here as their own folders</footer>
   </main>
+
+  <script>
+    "use strict";
+    /* Floating doodles + pointer parallax */
+    const DOODLES = ["💰", "🚀", "🍔", "⭐", "🛥️", "🎁", "🏓", "💎", "🪙", "🎈", "🍩", "✨"];
+    const layer = document.getElementById("doodles");
+    const sprites = DOODLES.map((d, i) => {
+      const s = document.createElement("span");
+      s.className = "doodle";
+      s.textContent = d;
+      s.style.left = (4 + (i * 8.3) % 92) + "vw";
+      s.style.top = (6 + (i * 23) % 84) + "vh";
+      s.style.fontSize = 20 + (i * 7) % 26 + "px";
+      s.style.animationDelay = -(i * 0.7) + "s";
+      s.dataset.depth = (0.3 + (i % 4) * 0.25).toFixed(2);
+      layer.appendChild(s);
+      return s;
+    });
+    addEventListener("pointermove", e => {
+      const dx = (e.clientX / innerWidth - 0.5), dy = (e.clientY / innerHeight - 0.5);
+      for (const s of sprites) {
+        const z = s.dataset.depth;
+        s.style.translate = `${dx * 46 * z}px ${dy * 30 * z}px`;
+      }
+    }, { passive: true });
+
+    /* Card 3D tilt */
+    document.querySelectorAll(".game-card").forEach(card => {
+      card.addEventListener("pointermove", e => {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty("--tilt-y", ((e.clientX - r.left) / r.width - 0.5) * 7 + "deg");
+        card.style.setProperty("--tilt-x", (0.5 - (e.clientY - r.top) / r.height) * 7 + "deg");
+      });
+      card.addEventListener("pointerleave", () => {
+        card.style.setProperty("--tilt-x", "0deg");
+        card.style.setProperty("--tilt-y", "0deg");
+      });
+    });
+
+    /* Play button ripple */
+    document.querySelectorAll(".play-link").forEach(btn => {
+      btn.addEventListener("pointerdown", e => {
+        const r = btn.getBoundingClientRect();
+        const rip = document.createElement("span");
+        rip.className = "ripple";
+        const size = Math.max(r.width, r.height);
+        rip.style.width = rip.style.height = size + "px";
+        rip.style.left = (e.clientX - r.left - size / 2) + "px";
+        rip.style.top = (e.clientY - r.top - size / 2) + "px";
+        btn.appendChild(rip);
+        setTimeout(() => rip.remove(), 500);
+      });
+    });
+
+    /* Welcome confetti sprinkle (brief, once per visit) */
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const colors = ["#ffd43d", "#ff5fa2", "#3db9ff", "#43d97b", "#a06bff", "#ff9a3d"];
+      for (let i = 0; i < 40; i++) {
+        const c = document.createElement("div");
+        c.className = "confetti";
+        c.style.left = Math.random() * 100 + "vw";
+        c.style.width = c.style.height = 5 + Math.random() * 6 + "px";
+        c.style.background = colors[i % colors.length];
+        c.style.animationDuration = 1.8 + Math.random() * 1.6 + "s";
+        c.style.animationDelay = Math.random() * 0.5 + "s";
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 4000);
+      }
+    }
+  </script>
 </body>
 </html>
