@@ -1,3 +1,13 @@
+<!-- phoebe header -->
+
+[![Open the live hub](https://img.shields.io/badge/%E2%96%B6%20open%20the%20live%20hub-1f6feb?style=for-the-badge)](https://phoebefu6.github.io/play-game-with-phoebe/)
+[![Star this repo](https://img.shields.io/github/stars/phoebefu6/play-game-with-phoebe?style=for-the-badge&label=star%20this%20repo&color=444444)](https://github.com/phoebefu6/play-game-with-phoebe/stargazers)
+
+### ▶︎ [Open the live hub →](https://phoebefu6.github.io/play-game-with-phoebe/)
+
+Free and open. Every build links to its source.
+
+<!-- /phoebe header -->
 # Play Game With Phoebe
 
 A small, growing arcade of browser games made with Codex.
